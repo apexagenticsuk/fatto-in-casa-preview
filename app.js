@@ -6,7 +6,7 @@
     { id: "lasagne", name: "Homemade Italian Lasagne" },
     { id: "barese", name: "Focaccia Barese" },
     { id: "rosemary", name: "Olive, Rosemary & Sun-Dried Tomato Focaccia" },
-    { id: "tiramisu", name: "Tiramisù in Jars" },
+    { id: "tiramisu", name: "Authentic Italian Tiramisù" },
     { id: "maritozzi", name: "Maritozzi" },
     { id: "eclairs", name: "Eclairs & Chocolate Dolci" },
     { id: "celebration", name: "Celebration & Seasonal Tiramisù Cake" }
