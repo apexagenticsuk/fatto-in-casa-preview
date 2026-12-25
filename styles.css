@@ -327,7 +327,6 @@ figure { margin: 0; }
 .hero-copy .badge-hero { width: 112px; height: 112px; }
 
 /* Featured celebration card */
-.dish-featured .dish-photo img { object-position: 50% 70%; }
 
 /* Reset button: forest text on cream, clear border */
 .btn-reset { background: transparent; color: var(--fic-forest); border: 2px solid var(--fic-forest); padding: 10px 20px; }
@@ -368,7 +367,7 @@ figure { margin: 0; }
 @media (max-width: 768px) {
   body { padding-bottom: 0; }
   .site-footer { padding-bottom: calc(28px + 76px + env(safe-area-inset-bottom)); }
-  .concept-bar { font-size: 0.68rem; padding: 5px 8px; white-space: nowrap; }
+  .concept-bar { font-size: 0.68rem; padding: 5px 8px; }
   .announce-strip { font-size: 0.74rem; padding: 6px 10px; }
   .trust-row { grid-template-columns: 1fr; }
 }
@@ -378,7 +377,6 @@ figure { margin: 0; }
 }
 
 @media (min-width: 769px) { .quotes { grid-template-columns: repeat(2, 1fr); } }
-.dish-featured .dish-photo img { object-position: 50% 85%; }
 
 /* ===== v3 review fixes ===== */
 .concept-bar { white-space: normal; }
@@ -397,7 +395,7 @@ img[src$="ig-sugar-dusting.jpg"] { filter: brightness(1.18) saturate(1.08) contr
 @media (min-width: 641px) {
   .dish-featured { max-height: 460px; }
   .dish-featured .dish-photo { max-height: 460px; overflow: hidden; }
-  .dish-featured .dish-photo img { height: 460px; max-height: 460px; min-height: 0; object-position: 50% 88%; }
+  .dish-featured .dish-photo img { height: 460px; max-height: 460px; min-height: 0; object-position: 50% 45%; }
 }
 
 @media (max-width: 900px) {
@@ -416,4 +414,52 @@ img[src$="ig-sugar-dusting.jpg"] { filter: brightness(1.18) saturate(1.08) contr
   .hero-copy .hero-ctas { order: 1; margin-top: 16px; }
   .hero-copy .countdown { order: 2; align-self: flex-start; }
   .hero-copy .script-line, .hero-copy .trust-chips { order: 3; }
+}
+
+/* ===== v4 real Instagram photos ===== */
+.hero-photo img { object-position: 50% 60%; }
+@media (max-width: 900px) {
+  .hero-photo img { object-position: 50% 62%; }
+}
+
+.dish-photo-jars {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 14px 0;
+  background: var(--fic-parchment);
+  aspect-ratio: 4 / 3;
+}
+.dish-photo-jars img {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: 50% 50%;
+  width: auto;
+  height: 100%;
+  max-height: 300px;
+  margin: 0 auto;
+}
+
+.dish-panel {
+  aspect-ratio: 4 / 3;
+  background: var(--fic-parchment);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+}
+.panel-badge { width: 96px; height: 96px; display: block; }
+.panel-script {
+  margin: 0;
+  font-family: var(--fic-font-script);
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--fic-forest);
+  text-align: center;
+}
+
+@media (min-width: 901px) {
+  .story-photo { max-width: 380px; }
 }
