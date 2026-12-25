@@ -106,12 +106,12 @@
     var value, label;
     if (c.isToday) {
       label = "Wednesday pre-order cut-off";
-      value = "Pre-orders close tonight at midnight · " + hours + "h " + minutes + "m left";
+      value = "Pre-orders close today, Wednesday";
     } else {
       label = "Next Wednesday pre-order cut-off";
       value = days + (days === 1 ? " day, " : " days, ") + hours + (hours === 1 ? " hour, " : " hours, ") + minutes + (minutes === 1 ? " minute" : " minutes");
     }
-    var dateText = "Closes Wednesday " + dateFmt.format(new Date(c.utc)).replace(/^Wednesday,?\s*/, "") + " at midnight (UK time)";
+    var dateText = c.isToday ? "" : "Closes Wednesday " + dateFmt.format(new Date(c.utc)).replace(/^Wednesday,?\s*/, "");
     $all("[data-countdown]").forEach(function (box) {
       var lab = $(".countdown-label", box);
       var val = $("[data-countdown-value]", box);
@@ -153,7 +153,6 @@
   var emailLink = $("#send-email");
   var copyBtn = $("#copy-summary");
   var copyStatus = $("#copy-status");
-  var chips = $all(".chip");
 
   function val(el) { return el ? el.value.trim() : ""; }
 
@@ -171,7 +170,7 @@
       chosen.forEach(function (d) { lines.push("- " + d.name + " x " + qty[d.id]); });
       lines.push("");
     } else if (!generalEnquiry) {
-      lines.push("My order: (no dishes chosen yet)");
+      lines.push("I'd like to order:");
       lines.push("");
     }
     if (val(fields.contact)) lines.push("Contact: " + val(fields.contact));
@@ -179,7 +178,11 @@
     if (val(fields.allergies)) lines.push("Allergies or dietary needs: " + val(fields.allergies));
     if (val(fields.note)) lines.push("Anything else: " + val(fields.note));
     lines.push("");
-    lines.push("Could you let me know this week's availability, prices and Sittingbourne (ME10) collection details?");
+    if (chosen.length === 0 && generalEnquiry) {
+      lines.push("Could you also let me know the next collection dates in Sittingbourne (ME10)?");
+    } else {
+      lines.push("Could you let me know this week's availability, prices and Sittingbourne (ME10) collection details?");
+    }
     lines.push("");
     lines.push(val(fields.name) ? "Thanks, " + val(fields.name) : "Thanks!");
     return { text: lines.join("\n"), count: chosen.reduce(function (n, d) { return n + qty[d.id]; }, 0), dishes: chosen.length };
@@ -207,11 +210,12 @@
         "?subject=" + encodeURIComponent(subjectFor(s)) +
         "&body=" + encodeURIComponent(s.text);
     }
-    chips.forEach(function (c) {
-      c.classList.toggle("is-active", c.getAttribute("data-collection") === val(fields.collection));
-    });
     var bar = $("#mobile-bar-count");
-    if (bar) bar.textContent = String(s.count);
+    if (bar) {
+      bar.textContent = s.count > 0
+        ? s.count + (s.count === 1 ? " item" : " items") + " · View pre-order"
+        : "Pre-orders close Wednesday";
+    }
   }
 
   function change(id, delta) {
@@ -229,12 +233,6 @@
   });
   Object.keys(fields).forEach(function (k) {
     if (fields[k]) fields[k].addEventListener("input", render);
-  });
-  chips.forEach(function (c) {
-    c.addEventListener("click", function () {
-      if (fields.collection) fields.collection.value = c.getAttribute("data-collection");
-      render();
-    });
   });
   var enquiryBtn = $("#general-enquiry");
   if (enquiryBtn) enquiryBtn.addEventListener("click", function () { generalEnquiry = true; render(); });
@@ -266,7 +264,7 @@
     if (!copyStatus) return;
     copyStatus.classList.toggle("is-error", !ok);
     copyStatus.textContent = ok
-      ? "Copied!"
+      ? "Copied! Paste it into an email, or into a DM to @fattoincasa.uk."
       : "Couldn't copy automatically. Select the message above and copy it, then paste it into a DM to @fattoincasa.uk.";
   }
 
@@ -279,6 +277,26 @@
     }
   });
 
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+    } else {
+      done(fallbackCopy(text));
+    }
+  }
+
+  var igDm = $("#ig-dm");
+  if (igDm) igDm.addEventListener("click", function () {
+    // Copy synchronously where possible so the text is on the clipboard before Instagram opens.
+    var text = buildSummary().text;
+    var ok = fallbackCopy(text);
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showCopied(true); }, function () { showCopied(false); });
+    } else {
+      showCopied(ok);
+    }
+  });
+
   var celeb = $("#celebration-enquiry");
   if (celeb) celeb.addEventListener("click", function () {
     if (qty.celebration === 0) change("celebration", 1); else render();
@@ -286,13 +304,34 @@
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  /* ---------- Mobile bottom bar: hide while the pre-order section is on screen ---------- */
+  /* ---------- Mobile bottom bar: hidden at the top, over the pre-order section and over the footer ---------- */
   var mobileBar = $("#mobile-bar");
   var preorder = $("#pre-order");
-  if (mobileBar && preorder && "IntersectionObserver" in window) {
-    new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { mobileBar.classList.toggle("is-hidden", en.isIntersecting); });
-    }, { threshold: 0.05 }).observe(preorder);
+  var heroCtas = $(".hero-ctas");
+  var footer = $(".site-footer");
+  if (mobileBar && preorder && heroCtas && footer) {
+    var preorderVisible = false;
+    var footerVisible = false;
+    var updateBar = function () {
+      var pastHero = heroCtas.getBoundingClientRect().bottom < 0;
+      mobileBar.classList.toggle("is-hidden", !pastHero || preorderVisible || footerVisible);
+    };
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.target === preorder) preorderVisible = en.isIntersecting;
+          if (en.target === footer) footerVisible = en.isIntersecting;
+        });
+        updateBar();
+      }, { threshold: 0 }).observe(preorder);
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { footerVisible = en.isIntersecting; });
+        updateBar();
+      }, { threshold: 0 }).observe(footer);
+    }
+    window.addEventListener("scroll", updateBar, { passive: true });
+    window.addEventListener("resize", updateBar);
+    updateBar();
   }
 
   render();
