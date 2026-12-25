@@ -98,20 +98,20 @@
   function renderCountdown() {
     var now = new Date();
     var c = nextCutoff(now);
-    var diff = Math.max(0, c.utc - now.getTime());
-    var mins = Math.floor(diff / 60000);
-    var days = Math.floor(mins / 1440);
-    var hours = Math.floor((mins % 1440) / 60);
-    var minutes = mins % 60;
+    // Whole calendar days in UK time until Wednesday (no hours or minutes).
+    var ln = londonNow(now);
+    var today = Date.UTC(ln.y, ln.m - 1, ln.d);
+    var wed = Date.UTC(c.date.getUTCFullYear(), c.date.getUTCMonth(), c.date.getUTCDate());
+    var days = Math.round((wed - today) / 86400000);
     var value, label;
     if (c.isToday) {
       label = "Wednesday pre-order cut-off";
       value = "Pre-orders close today, Wednesday";
     } else {
       label = "Next Wednesday pre-order cut-off";
-      value = days + (days === 1 ? " day, " : " days, ") + hours + (hours === 1 ? " hour, " : " hours, ") + minutes + (minutes === 1 ? " minute" : " minutes");
+      value = "Closes Wednesday " + dateFmt.format(new Date(c.utc)).replace(/^Wednesday,?\s*/, "") + " · " + days + (days === 1 ? " day left" : " days left");
     }
-    var dateText = c.isToday ? "" : "Closes Wednesday " + dateFmt.format(new Date(c.utc)).replace(/^Wednesday,?\s*/, "");
+    var dateText = "";
     $all("[data-countdown]").forEach(function (box) {
       var lab = $(".countdown-label", box);
       var val = $("[data-countdown-value]", box);
@@ -170,7 +170,7 @@
       chosen.forEach(function (d) { lines.push("- " + d.name + " x " + qty[d.id]); });
       lines.push("");
     } else if (!generalEnquiry) {
-      lines.push("I'd like to order:");
+      lines.push("My order:");
       lines.push("");
     }
     if (val(fields.contact)) lines.push("Contact: " + val(fields.contact));
@@ -218,11 +218,18 @@
     }
   }
 
+  function updateMaxNote() {
+    var note = $("#max-note");
+    if (!note) return;
+    note.hidden = !DISHES.some(function (d) { return qty[d.id] >= MAX_QTY; });
+  }
+
   function change(id, delta) {
     if (!(id in qty)) return;
     qty[id] = Math.max(0, Math.min(MAX_QTY, qty[id] + delta));
     if (qty[id] > 0) generalEnquiry = false;
     render();
+    updateMaxNote();
   }
 
   $all("[data-add]").forEach(function (b) {
@@ -244,6 +251,7 @@
     Object.keys(fields).forEach(function (k) { if (fields[k]) fields[k].value = ""; });
     if (copyStatus) { copyStatus.textContent = ""; copyStatus.classList.remove("is-error"); }
     render();
+    updateMaxNote();
   });
 
   function fallbackCopy(text) {
