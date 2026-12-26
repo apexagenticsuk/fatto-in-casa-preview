@@ -496,3 +496,37 @@ button, a, input, textarea, select { font: inherit; }
 
 .menu-row .menu-actions { grid-column: auto; flex-wrap: nowrap; }
 .menu-row .segmented { grid-column: 1 / -1; }
+
+/* v3: desktop shell stays put; only the inspector scrolls */
+@media (min-width: 901px) {
+  html, body { height: 100vh; overflow: hidden; }
+  .workspace {
+    height: calc(100vh - 64px);
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .canvas-wrap, .canvas-frame, .inspector { min-height: 0; }
+  .canvas-wrap { overflow: hidden; }
+  .inspector { overflow: hidden; }
+  .panel { min-height: 0; overflow-y: auto; }
+}
+@media (max-width: 900px) {
+  .sheet-handle {
+    height: 44px;
+    min-height: 44px;
+  }
+  .sheet-handle::after { top: 19px; }
+}
+.menu-grip {
+  width: 22px;
+  min-width: 22px;
+  color: #8a7768;
+  font-size: 1rem;
+  letter-spacing: -3px;
+  line-height: 1;
+  cursor: grab;
+  user-select: none;
+  text-align: center;
+}
+.menu-row { grid-template-columns: 22px 44px minmax(0, 1fr) auto; }

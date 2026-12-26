@@ -539,5 +539,5 @@ img[src$="ig-sugar-dusting.jpg"] { filter: brightness(1.18) saturate(1.08) contr
 .fic-editor-mode .dish.is-hidden-dish { opacity: 0.48; }
 
 @media (max-width: 900px) {
-  .demo-pill { right: 12px; left: auto; bottom: 78px; }
+  .demo-pill { right: 12px; left: auto; bottom: 12px; }
 }

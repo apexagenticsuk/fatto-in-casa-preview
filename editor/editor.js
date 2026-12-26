@@ -147,6 +147,7 @@
     var input = document.createElement(opts.multiline ? "textarea" : "input");
     if (!opts.multiline) input.type = opts.type || "text";
     input.value = value == null ? "" : value;
+    if (opts.placeholder) input.placeholder = opts.placeholder;
     var id = "f-" + Math.random().toString(36).slice(2, 8);
     input.id = id;
     lab.htmlFor = id;
@@ -532,6 +533,13 @@
       row.addEventListener("dragover", function (e) { e.preventDefault(); });
       row.addEventListener("drop", function (e) { e.preventDefault(); reorderTo(dragId, dish.id); });
 
+      var grip = document.createElement("span");
+      grip.className = "menu-grip";
+      grip.setAttribute("aria-hidden", "true");
+      grip.title = "Drag to reorder";
+      grip.textContent = "⋮⋮";
+      row.appendChild(grip);
+
       var thumb = document.createElement("div");
       thumb.className = "menu-thumb";
       if (dish.image) {
@@ -896,7 +904,7 @@
     });
     panel.appendChild(cards);
     panel.appendChild(api.field("Status note", state.statusNote, function (v) { state.statusNote = v; }, { multiline: true, hint: "Optional. Leave blank to use the usual note." }));
-    panel.appendChild(api.field("Wednesday cut-off text", state.cutoffOverride, function (v) { state.cutoffOverride = v; }, { hint: "Leave blank for the automatic Wednesday countdown." }));
+    panel.appendChild(api.field("Wednesday cut-off text", state.cutoffOverride, function (v) { state.cutoffOverride = v; }, { hint: "Leave blank for the automatic Wednesday countdown.", placeholder: "e.g. Pre-orders close every Wednesday at 6pm" }));
     panel.appendChild(api.field("Markets heading", state.markets.marketHeading, function (v) { state.markets.marketHeading = v; }));
     panel.appendChild(api.field("Markets text", state.markets.marketBody, function (v) { state.markets.marketBody = v; }, { multiline: true }));
     panel.appendChild(api.field("Story heading", state.story.title, function (v) { state.story.title = v; }));
