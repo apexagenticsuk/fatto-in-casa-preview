@@ -543,7 +543,7 @@
 
     var frag = document.createDocumentFragment();
     dishes.forEach(function (dish) {
-      if (dish.status === "hidden" && !editorMode) return;
+      if (dish.status === "hidden") return;
       var card = originals[dish.id];
       var def = defaults.dishes.filter(function (d) { return d.id === dish.id; })[0];
       var unchanged = def && JSON.stringify(def) === JSON.stringify(dish);

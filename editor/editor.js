@@ -395,3 +395,189 @@
   renderEdit();
   refreshChrome();
 })();
+
+(function () {
+  "use strict";
+  var api = window.FICEditor;
+  if (!api) return;
+  var dragId = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  function moveDish(id, dir) {
+    var state = api.getState();
+    var i = state.dishes.findIndex(function (d) { return d.id === id; });
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= state.dishes.length) return;
+    var tmp = state.dishes[i];
+    state.dishes[i] = state.dishes[j];
+    state.dishes[j] = tmp;
+    api.commitNow();
+  }
+
+  function reorderTo(fromId, toId) {
+    if (!fromId || fromId === toId) return;
+    var state = api.getState();
+    var from = state.dishes.findIndex(function (d) { return d.id === fromId; });
+    var to = state.dishes.findIndex(function (d) { return d.id === toId; });
+    if (from < 0 || to < 0) return;
+    var item = state.dishes.splice(from, 1)[0];
+    state.dishes.splice(to, 0, item);
+    api.commitNow();
+  }
+
+  function addDish() {
+    var state = api.getState();
+    var id = "dish-" + Date.now().toString(36);
+    state.dishes.push({
+      id: id,
+      name: "New dish",
+      builderName: "New dish",
+      cat: "savoury",
+      badge: "",
+      description: "Describe this dish in a sentence or two.",
+      format: "",
+      notes: "Made in my home kitchen — full ingredients and allergens are confirmed directly with me when you order by email or DM.",
+      status: "available",
+      image: "",
+      alt: "",
+      focalX: 50,
+      focalY: 50,
+      zoom: 1,
+      featured: false
+    });
+    api.commitNow();
+    api.showTab("edit");
+    var dish = state.dishes[state.dishes.length - 1];
+    window.postMessage({ type: "fic-select", target: "dish", id: dish.id }, location.origin);
+    api.scrollFrame(id);
+  }
+
+  function askDelete(dish) {
+    el("delete-copy").textContent = "“" + dish.name + "” will be removed from your menu and pre-order list. You can undo this straight away.";
+    el("delete-modal").hidden = false;
+    el("delete-modal").dataset.id = dish.id;
+  }
+
+  function renderMenu() {
+    var panel = el("panel-menu");
+    if (!panel) return;
+    var state = api.getState();
+    panel.textContent = "";
+    var add = document.createElement("button");
+    add.type = "button";
+    add.className = "add-dish";
+    add.id = "add-dish";
+    add.textContent = "+ Add New Dish";
+    add.addEventListener("click", addDish);
+    panel.appendChild(add);
+
+    var list = document.createElement("div");
+    list.className = "menu-list";
+    state.dishes.forEach(function (dish, index) {
+      var row = document.createElement("article");
+      row.className = "menu-row" + (dish.status === "hidden" ? " is-hidden-row" : "");
+      row.draggable = true;
+      row.dataset.id = dish.id;
+      row.addEventListener("dragstart", function () { dragId = dish.id; });
+      row.addEventListener("dragover", function (e) { e.preventDefault(); });
+      row.addEventListener("drop", function (e) { e.preventDefault(); reorderTo(dragId, dish.id); });
+
+      var handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "drag-handle";
+      handle.setAttribute("aria-label", "Drag to reorder " + dish.name);
+      handle.textContent = "Drag";
+      row.appendChild(handle);
+
+      var thumb = document.createElement("div");
+      thumb.className = "menu-thumb";
+      if (dish.image) {
+        var img = document.createElement("img");
+        img.src = dish.image.indexOf("data:") === 0 ? dish.image : "../" + dish.image;
+        img.alt = "";
+        thumb.appendChild(img);
+      } else {
+        thumb.textContent = "F";
+        thumb.classList.add("is-emblem");
+      }
+      row.appendChild(thumb);
+
+      var info = document.createElement("div");
+      info.className = "menu-info";
+      var name = document.createElement("strong");
+      name.textContent = dish.name;
+      var meta = document.createElement("span");
+      var cat = { savoury: "Savoury", focaccia: "Focaccia", dolci: "Dolci", celebration: "Celebration" }[dish.cat] || "";
+      meta.textContent = cat + (dish.status === "hidden" ? " · Hidden" : dish.status === "soldout" ? " · Sold Out" : "");
+      info.appendChild(name);
+      info.appendChild(meta);
+      row.appendChild(info);
+
+      var status = document.createElement("div");
+      status.className = "choice-row";
+      [["available", "Available"], ["soldout", "Sold Out"], ["hidden", "Hidden"]].forEach(function (pair) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "choice" + (dish.status === pair[0] ? " is-active" : "");
+        b.textContent = pair[1];
+        b.addEventListener("click", function () { dish.status = pair[0]; api.commitNow(); });
+        status.appendChild(b);
+      });
+      row.appendChild(status);
+
+      var actions = document.createElement("div");
+      actions.className = "menu-actions";
+      var up = document.createElement("button");
+      up.type = "button";
+      up.className = "menu-action";
+      up.textContent = "Move up";
+      up.disabled = index === 0;
+      up.addEventListener("click", function () { moveDish(dish.id, -1); });
+      var down = document.createElement("button");
+      down.type = "button";
+      down.className = "menu-action";
+      down.textContent = "Move down";
+      down.disabled = index === state.dishes.length - 1;
+      down.addEventListener("click", function () { moveDish(dish.id, 1); });
+      var edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "menu-action";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", function () {
+        window.postMessage({ type: "fic-select", target: "dish", id: dish.id }, location.origin);
+        api.scrollFrame(dish.id);
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "menu-action danger-text";
+      del.textContent = "Delete";
+      del.addEventListener("click", function () { askDelete(dish); });
+      actions.appendChild(up);
+      actions.appendChild(down);
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+    panel.appendChild(list);
+  }
+
+  var previous = window.FICEditorMore;
+  window.FICEditorMore = function (state) {
+    if (previous) previous(state);
+    renderMenu();
+  };
+
+  el("delete-cancel").addEventListener("click", function () { el("delete-modal").hidden = true; });
+  el("delete-confirm").addEventListener("click", function () {
+    var id = el("delete-modal").dataset.id;
+    var state = api.getState();
+    state.dishes = state.dishes.filter(function (d) { return d.id !== id; });
+    el("delete-modal").hidden = true;
+    api.commitNow();
+    api.toast("Dish removed.", "Undo", function () { el("undo-btn").click(); });
+  });
+
+  renderMenu();
+})();
