@@ -814,3 +814,98 @@
   el("tab-photos").addEventListener("click", renderPhotos);
   renderPhotos();
 })();
+
+(function () {
+  "use strict";
+  var api = window.FICEditor;
+  var store = window.FICStore;
+  if (!api) return;
+  function el(id) { return document.getElementById(id); }
+
+  function setStatus(status) {
+    api.getState().weeklyStatus = status;
+    api.commitNow();
+    el("status-pop").hidden = true;
+    el("status-pill").setAttribute("aria-expanded", "false");
+  }
+
+  function renderWeekly() {
+    var panel = el("panel-weekly");
+    if (!panel) return;
+    var state = api.getState();
+    panel.textContent = "";
+    var cards = document.createElement("div");
+    cards.className = "status-cards";
+    [["open", "Pre-Orders Open"], ["soldout", "Sold Out This Week"], ["holiday", "On Holiday"]].forEach(function (pair) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "status-card" + (state.weeklyStatus === pair[0] ? " is-active" : "");
+      b.dataset.status = pair[0];
+      b.textContent = pair[1];
+      b.addEventListener("click", function () { setStatus(pair[0]); });
+      cards.appendChild(b);
+    });
+    panel.appendChild(cards);
+    panel.appendChild(api.field("Status note", state.statusNote, function (v) { state.statusNote = v; }, { multiline: true, hint: "Optional. Leave blank to use the usual note." }));
+    panel.appendChild(api.field("Wednesday cut-off text", state.cutoffOverride, function (v) { state.cutoffOverride = v; }, { hint: "Leave blank for the automatic Wednesday countdown." }));
+    panel.appendChild(api.field("Markets heading", state.markets.marketHeading, function (v) { state.markets.marketHeading = v; }));
+    panel.appendChild(api.field("Markets text", state.markets.marketBody, function (v) { state.markets.marketBody = v; }, { multiline: true }));
+    panel.appendChild(api.field("Story heading", state.story.title, function (v) { state.story.title = v; }));
+    panel.appendChild(api.field("Story quote", state.story.quote, function (v) { state.story.quote = v; }, { multiline: true }));
+    panel.appendChild(api.field("Ordering email", state.contact.orderEmail, function (v) { state.contact.orderEmail = v; }));
+    panel.appendChild(api.field("Instagram name", state.contact.instagramHandle, function (v) {
+      state.contact.instagramHandle = v.replace(/^@/, "");
+      state.contact.instagramUrl = "https://www.instagram.com/" + state.contact.instagramHandle + "/";
+    }));
+  }
+
+  var previous = window.FICEditorMore;
+  window.FICEditorMore = function (state) {
+    if (previous) previous(state);
+    renderWeekly();
+  };
+
+  el("status-pill").addEventListener("click", function () {
+    var pop = el("status-pop");
+    pop.hidden = !pop.hidden;
+    el("status-pill").setAttribute("aria-expanded", pop.hidden ? "false" : "true");
+  });
+  el("status-pop").querySelectorAll("[data-status]").forEach(function (b) {
+    b.addEventListener("click", function () { setStatus(b.getAttribute("data-status")); });
+  });
+
+  function publish() {
+    var result = store.publishDraft(api.getState());
+    if (!result.ok) {
+      api.toast(result.full ? "There isn't enough room in this browser to save. Try a smaller photo." : "Couldn't save just now. Please try again.");
+      return;
+    }
+    api.setPublishedSnapshot(JSON.stringify(api.getState()));
+    api.toast("Demo edits saved! Click View Preview to see your updated site. On your live setup, this publishes straight to your website.");
+  }
+  el("publish-btn").addEventListener("click", publish);
+
+  function openReset() {
+    el("reset-modal").hidden = false;
+    el("more-menu").hidden = true;
+  }
+  el("reset-btn").addEventListener("click", openReset);
+  el("reset-btn-more").addEventListener("click", openReset);
+  el("reset-cancel").addEventListener("click", function () { el("reset-modal").hidden = true; });
+  el("reset-confirm").addEventListener("click", function () {
+    store.resetAll();
+    el("reset-modal").hidden = true;
+    location.reload();
+  });
+
+  var tipKey = "fic_editor_tip_seen_v1";
+  try {
+    if (!localStorage.getItem(tipKey)) el("helper-tip").hidden = false;
+  } catch (e) { el("helper-tip").hidden = false; }
+  el("helper-dismiss").addEventListener("click", function () {
+    el("helper-tip").hidden = true;
+    try { localStorage.setItem(tipKey, "1"); } catch (e) {}
+  });
+
+  renderWeekly();
+})();

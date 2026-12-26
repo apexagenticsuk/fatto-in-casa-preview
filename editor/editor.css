@@ -283,3 +283,6 @@ button, a, input, textarea, select { font: inherit; }
 .crosshair::before, .crosshair::after { content: ""; position: absolute; background: #fff; }
 .crosshair::before { left: 50%; top: -6px; width: 2px; height: 26px; transform: translateX(-50%); }
 .crosshair::after { top: 50%; left: -6px; height: 2px; width: 26px; transform: translateY(-50%); }
+.status-cards { display: grid; gap: 8px; margin-bottom: 14px; }
+.status-card { min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--cream); color: var(--forest); font-weight: 700; cursor: pointer; text-align: left; padding: 0 14px; }
+.status-card.is-active { background: var(--forest); color: #fff; }
