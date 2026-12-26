@@ -581,3 +581,236 @@
 
   renderMenu();
 })();
+
+(function () {
+  "use strict";
+  var api = window.FICEditor;
+  if (!api) return;
+
+  function el(id) { return document.getElementById(id); }
+
+  function slotObject() {
+    var state = api.getState();
+    var slot = api.photoSlot();
+    if (slot.kind === "story") return state.story;
+    if (slot.kind === "dish") return api.dishById(slot.id) || state.dishes[0];
+    return state.hero;
+  }
+
+  function slotLabel() {
+    var slot = api.photoSlot();
+    if (slot.kind === "story") return "Story photo";
+    if (slot.kind === "dish") {
+      var d = api.dishById(slot.id);
+      return d ? d.name : "Dish photo";
+    }
+    return "Hero photo";
+  }
+
+  function renderPhotos() {
+    var panel = el("panel-photos");
+    if (!panel) return;
+    var state = api.getState();
+    var item = slotObject();
+    panel.textContent = "";
+
+    var pick = document.createElement("div");
+    pick.className = "field";
+    var lab = document.createElement("label");
+    lab.textContent = "Which photo?";
+    var sel = document.createElement("select");
+    sel.id = "photo-slot";
+    function opt(value, text) {
+      var o = document.createElement("option");
+      o.value = value;
+      o.textContent = text;
+      sel.appendChild(o);
+    }
+    opt("hero", "Hero photo");
+    opt("story", "Story photo");
+    state.dishes.forEach(function (d) { opt("dish:" + d.id, d.name); });
+    var slot = api.photoSlot();
+    sel.value = slot.kind === "dish" ? "dish:" + slot.id : slot.kind;
+    sel.addEventListener("change", function () {
+      var v = sel.value;
+      if (v.indexOf("dish:") === 0) api.setPhotoSlot({ kind: "dish", id: v.slice(5) });
+      else api.setPhotoSlot({ kind: v, id: "" });
+      renderPhotos();
+    });
+    pick.appendChild(lab);
+    pick.appendChild(sel);
+    panel.appendChild(pick);
+
+    var upload = document.createElement("label");
+    upload.className = "upload-btn";
+    upload.textContent = "Upload from device";
+    var file = document.createElement("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.id = "photo-upload";
+    file.hidden = true;
+    upload.appendChild(file);
+    panel.appendChild(upload);
+    file.addEventListener("change", function () {
+      if (!file.files || !file.files[0]) return;
+      compress(file.files[0], function (dataUrl) {
+        var target = slotObject();
+        target.image = dataUrl;
+        api.commitNow();
+      });
+    });
+
+    var galleryTitle = document.createElement("h2");
+    galleryTitle.className = "panel-sub";
+    galleryTitle.textContent = "Your Kitchen Gallery";
+    panel.appendChild(galleryTitle);
+    var grid = document.createElement("div");
+    grid.className = "gallery";
+    storePhotos().forEach(function (photo) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "gallery-item" + (item.image === photo.src ? " is-active" : "");
+      var img = document.createElement("img");
+      img.src = "../" + photo.src;
+      img.alt = "";
+      var cap = document.createElement("span");
+      cap.textContent = photo.label;
+      b.appendChild(img);
+      b.appendChild(cap);
+      b.addEventListener("click", function () {
+        slotObject().image = photo.src;
+        api.commitNow();
+      });
+      grid.appendChild(b);
+    });
+    var emblem = document.createElement("button");
+    emblem.type = "button";
+    emblem.className = "gallery-item emblem-choice" + (!item.image ? " is-active" : "");
+    emblem.textContent = "Emblem Badge";
+    emblem.addEventListener("click", function () {
+      if (api.photoSlot().kind !== "dish") {
+        api.toast("The emblem badge is for dishes. Choose a photo for this spot.");
+        return;
+      }
+      slotObject().image = "";
+      api.commitNow();
+    });
+    grid.appendChild(emblem);
+    panel.appendChild(grid);
+
+    var cropTitle = document.createElement("h2");
+    cropTitle.className = "panel-sub";
+    cropTitle.textContent = "Focal point for " + slotLabel();
+    panel.appendChild(cropTitle);
+    var stage = document.createElement("div");
+    stage.className = "crop-stage";
+    stage.id = "crop-stage";
+    if (item.image) {
+      var preview = document.createElement("img");
+      preview.src = item.image.indexOf("data:") === 0 ? item.image : "../" + item.image;
+      preview.alt = "";
+      preview.style.objectPosition = (item.focalX || 50) + "% " + (item.focalY || 50) + "%";
+      preview.style.transform = "scale(" + (item.zoom || 1) + ")";
+      stage.appendChild(preview);
+    } else {
+      stage.textContent = "Emblem Badge";
+    }
+    var cross = document.createElement("span");
+    cross.className = "crosshair";
+    cross.style.left = (item.focalX || 50) + "%";
+    cross.style.top = (item.focalY || 50) + "%";
+    stage.appendChild(cross);
+    panel.appendChild(stage);
+
+    function setFocal(clientX, clientY) {
+      var r = stage.getBoundingClientRect();
+      var x = Math.round(Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100)));
+      var y = Math.round(Math.max(0, Math.min(100, ((clientY - r.top) / r.height) * 100)));
+      var target = slotObject();
+      target.focalX = x;
+      target.focalY = y;
+      api.syncFrame();
+      cross.style.left = x + "%";
+      cross.style.top = y + "%";
+    }
+    var dragging = false;
+    stage.addEventListener("pointerdown", function (e) {
+      dragging = true;
+      stage.setPointerCapture(e.pointerId);
+      setFocal(e.clientX, e.clientY);
+    });
+    stage.addEventListener("pointermove", function (e) { if (dragging) setFocal(e.clientX, e.clientY); });
+    stage.addEventListener("pointerup", function () { if (dragging) { dragging = false; api.commitNow(); } });
+
+    var zoomWrap = document.createElement("div");
+    zoomWrap.className = "field";
+    var zoomLab = document.createElement("label");
+    zoomLab.htmlFor = "zoom-slider";
+    zoomLab.textContent = "Zoom";
+    var zoom = document.createElement("input");
+    zoom.type = "range";
+    zoom.id = "zoom-slider";
+    zoom.min = "100";
+    zoom.max = "180";
+    zoom.step = "1";
+    zoom.value = String(Math.round((item.zoom || 1) * 100));
+    var zoomOut = document.createElement("p");
+    zoomOut.className = "hint";
+    zoomOut.id = "zoom-value";
+    zoomOut.textContent = zoom.value + "%";
+    zoom.addEventListener("input", function () {
+      slotObject().zoom = Number(zoom.value) / 100;
+      zoomOut.textContent = zoom.value + "%";
+      api.syncFrame();
+    });
+    zoom.addEventListener("change", function () { api.commitNow(); });
+    zoomWrap.appendChild(zoomLab);
+    zoomWrap.appendChild(zoom);
+    zoomWrap.appendChild(zoomOut);
+    panel.appendChild(zoomWrap);
+
+    var reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "menu-action";
+    reset.id = "reset-crop";
+    reset.textContent = "Reset crop";
+    reset.addEventListener("click", function () {
+      var target = slotObject();
+      target.focalX = 50;
+      target.focalY = 50;
+      target.zoom = 1;
+      api.commitNow();
+    });
+    panel.appendChild(reset);
+  }
+
+  function storePhotos() { return window.FICStore.GALLERY_PHOTOS; }
+
+  function compress(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1000;
+        var scale = Math.min(1, max / img.width);
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        done(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  var previous = window.FICEditorMore;
+  window.FICEditorMore = function (state) {
+    if (previous) previous(state);
+    if (!el("panel-photos").hidden) renderPhotos();
+  };
+  window.FICRenderPhotos = renderPhotos;
+  el("tab-photos").addEventListener("click", renderPhotos);
+  renderPhotos();
+})();

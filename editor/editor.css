@@ -270,3 +270,16 @@ button, a, input, textarea, select { font: inherit; }
 .danger-text { color: var(--terracotta-deep); }
 .menu-row { grid-template-columns: auto 52px 1fr; align-items: center; }
 .menu-row .choice-row, .menu-row .menu-actions { grid-column: 1 / -1; }
+.upload-btn { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: var(--forest); color: #fff; font-weight: 700; cursor: pointer; margin: 8px 0 14px; }
+.panel-sub { font-family: var(--display); color: var(--forest); font-size: 1.3rem; margin: 8px 0; }
+.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gallery-item { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 0; overflow: hidden; cursor: pointer; min-height: 44px; text-align: left; color: var(--forest); }
+.gallery-item img { width: 100%; height: 78px; object-fit: cover; display: block; }
+.gallery-item span, .emblem-choice { display: block; padding: 6px 8px; font-size: 0.82rem; font-weight: 600; }
+.gallery-item.is-active { outline: 2px solid var(--sage); }
+.crop-stage { position: relative; height: 180px; border-radius: 14px; overflow: hidden; background: var(--parchment); touch-action: none; cursor: crosshair; margin-bottom: 10px; }
+.crop-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.crosshair { position: absolute; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #185035; transform: translate(-50%, -50%); pointer-events: none; }
+.crosshair::before, .crosshair::after { content: ""; position: absolute; background: #fff; }
+.crosshair::before { left: 50%; top: -6px; width: 2px; height: 26px; transform: translateX(-50%); }
+.crosshair::after { top: 50%; left: -6px; height: 2px; width: 26px; transform: translateY(-50%); }
