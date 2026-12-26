@@ -493,7 +493,8 @@ img[src$="ig-sugar-dusting.jpg"] { filter: brightness(1.18) saturate(1.08) contr
 }
 .demo-pill {
   position: fixed;
-  left: 12px;
+  left: auto;
+  right: 12px;
   bottom: 12px;
   z-index: 80;
   display: flex;
@@ -536,3 +537,7 @@ img[src$="ig-sugar-dusting.jpg"] { filter: brightness(1.18) saturate(1.08) contr
   box-shadow: 0 4px 12px rgba(15, 56, 36, 0.2);
 }
 .fic-editor-mode .dish.is-hidden-dish { opacity: 0.48; }
+
+@media (max-width: 900px) {
+  .demo-pill { right: 12px; left: auto; bottom: 78px; }
+}

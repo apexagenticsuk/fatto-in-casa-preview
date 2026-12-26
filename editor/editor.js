@@ -120,6 +120,11 @@
     $("dock-panel").classList.remove("is-active");
   }
 
+  var editTitle = "Edit your site";
+  function setInspectorTitle(tab) {
+    var titles = { menu: "Your Menu", photos: "Photos", weekly: "Weekly Status", edit: editTitle };
+    $("inspector-title").textContent = titles[tab] || editTitle;
+  }
   function showTab(name) {
     ["edit", "menu", "photos", "weekly"].forEach(function (tab) {
       var btn = $("tab-" + tab);
@@ -129,6 +134,8 @@
       btn.setAttribute("aria-selected", on ? "true" : "false");
       panel.hidden = !on;
     });
+    setInspectorTitle(name);
+    if (name === "photos") scrollToPhoto();
   }
 
   function field(label, value, onInput, opts) {
@@ -318,7 +325,8 @@
       celebrations: "Celebration cakes",
       contact: "Ordering details"
     };
-    $("inspector-title").textContent = titles[target] || "Edit your site";
+    editTitle = titles[target] || "Edit your site";
+    $("inspector-title").textContent = editTitle;
   }
 
   window.addEventListener("message", function (e) {
@@ -361,7 +369,11 @@
     $("view-desktop").setAttribute("aria-pressed", "false");
   });
 
-  $("dock-panel").addEventListener("click", openSheet);
+  $("dock-panel").addEventListener("click", function () {
+    $("status-pop").hidden = true;
+    $("more-menu").hidden = true;
+    openSheet();
+  });
   $("dock-page").addEventListener("click", closeSheet);
   $("sheet-close").addEventListener("click", closeSheet);
 
@@ -371,6 +383,41 @@
     menu.hidden = !open;
     $("more-btn").setAttribute("aria-expanded", open ? "true" : "false");
   });
+
+  function scrollToPhoto() {
+    var slot = photoSlot || { kind: "hero", id: "" };
+    var selector = ".hero-photo";
+    if (slot.kind === "story") selector = ".story-photo";
+    if (slot.kind === "dish" && slot.id) selector = '.dish[data-dish="' + slot.id + '"]';
+    scrollFrame("", selector);
+  }
+
+  function layoutDesktopPreview() {
+    var frameBox = $("canvas-frame");
+    var iframe = frame;
+    if (!frameBox || !iframe) return;
+    var desktop = frameBox.getAttribute("data-view") === "desktop" && window.innerWidth > 900;
+    if (!desktop) {
+      frameBox.classList.remove("is-scaled");
+      iframe.style.width = "";
+      iframe.style.height = "";
+      iframe.style.transform = "";
+      return;
+    }
+    var avail = frameBox.clientWidth;
+    if (avail >= 1180) {
+      frameBox.classList.remove("is-scaled");
+      iframe.style.width = "";
+      iframe.style.height = "";
+      iframe.style.transform = "";
+      return;
+    }
+    var scale = avail / 1280;
+    frameBox.classList.add("is-scaled");
+    iframe.style.width = "1280px";
+    iframe.style.height = (frameBox.clientHeight / scale) + "px";
+    iframe.style.transform = "scale(" + scale + ")";
+  }
 
   window.FICEditor = {
     getState: function () { return state; },
@@ -382,6 +429,8 @@
     showTab: showTab,
     openSheet: openSheet,
     scrollFrame: scrollFrame,
+    scrollToPhoto: scrollToPhoto,
+    layoutDesktopPreview: layoutDesktopPreview,
     selected: function () { return selected; },
     photoSlot: function () { return photoSlot; },
     setPhotoSlot: function (slot) { photoSlot = slot; },
@@ -483,19 +532,13 @@
       row.addEventListener("dragover", function (e) { e.preventDefault(); });
       row.addEventListener("drop", function (e) { e.preventDefault(); reorderTo(dragId, dish.id); });
 
-      var handle = document.createElement("button");
-      handle.type = "button";
-      handle.className = "drag-handle";
-      handle.setAttribute("aria-label", "Drag to reorder " + dish.name);
-      handle.textContent = "Drag";
-      row.appendChild(handle);
-
       var thumb = document.createElement("div");
       thumb.className = "menu-thumb";
       if (dish.image) {
         var img = document.createElement("img");
         img.src = dish.image.indexOf("data:") === 0 ? dish.image : "../" + dish.image;
         img.alt = "";
+        img.draggable = false;
         thumb.appendChild(img);
       } else {
         thumb.textContent = "F";
@@ -514,8 +557,40 @@
       info.appendChild(meta);
       row.appendChild(info);
 
+      function iconBtn(label, svg, extra) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "icon-action" + (extra ? " " + extra : "");
+        b.setAttribute("aria-label", label);
+        b.title = label;
+        b.innerHTML = svg;
+        return b;
+      }
+      var actions = document.createElement("div");
+      actions.className = "menu-actions";
+      var up = iconBtn("Move up", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      up.disabled = index === 0;
+      up.addEventListener("click", function () { moveDish(dish.id, -1); });
+      var down = iconBtn("Move down", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      down.disabled = index === state.dishes.length - 1;
+      down.addEventListener("click", function () { moveDish(dish.id, 1); });
+      var edit = iconBtn("Edit", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>');
+      edit.addEventListener("click", function () {
+        window.postMessage({ type: "fic-select", target: "dish", id: dish.id }, location.origin);
+        api.scrollFrame(dish.id);
+      });
+      var del = iconBtn("Delete", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M8 7l1 12h6l1-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>', "danger-text");
+      del.addEventListener("click", function () { askDelete(dish); });
+      actions.appendChild(up);
+      actions.appendChild(down);
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      row.appendChild(actions);
+
       var status = document.createElement("div");
-      status.className = "choice-row";
+      status.className = "segmented";
+      status.setAttribute("role", "group");
+      status.setAttribute("aria-label", "This week for " + dish.name);
       [["available", "Available"], ["soldout", "Sold Out"], ["hidden", "Hidden"]].forEach(function (pair) {
         var b = document.createElement("button");
         b.type = "button";
@@ -525,39 +600,6 @@
         status.appendChild(b);
       });
       row.appendChild(status);
-
-      var actions = document.createElement("div");
-      actions.className = "menu-actions";
-      var up = document.createElement("button");
-      up.type = "button";
-      up.className = "menu-action";
-      up.textContent = "Move up";
-      up.disabled = index === 0;
-      up.addEventListener("click", function () { moveDish(dish.id, -1); });
-      var down = document.createElement("button");
-      down.type = "button";
-      down.className = "menu-action";
-      down.textContent = "Move down";
-      down.disabled = index === state.dishes.length - 1;
-      down.addEventListener("click", function () { moveDish(dish.id, 1); });
-      var edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "menu-action";
-      edit.textContent = "Edit";
-      edit.addEventListener("click", function () {
-        window.postMessage({ type: "fic-select", target: "dish", id: dish.id }, location.origin);
-        api.scrollFrame(dish.id);
-      });
-      var del = document.createElement("button");
-      del.type = "button";
-      del.className = "menu-action danger-text";
-      del.textContent = "Delete";
-      del.addEventListener("click", function () { askDelete(dish); });
-      actions.appendChild(up);
-      actions.appendChild(down);
-      actions.appendChild(edit);
-      actions.appendChild(del);
-      row.appendChild(actions);
       list.appendChild(row);
     });
     panel.appendChild(list);
@@ -636,6 +678,7 @@
       if (v.indexOf("dish:") === 0) api.setPhotoSlot({ kind: "dish", id: v.slice(5) });
       else api.setPhotoSlot({ kind: v, id: "" });
       renderPhotos();
+      if (api.scrollToPhoto) api.scrollToPhoto();
     });
     pick.appendChild(lab);
     pick.appendChild(sel);
@@ -657,6 +700,7 @@
         var target = slotObject();
         target.image = dataUrl;
         api.commitNow();
+        if (api.scrollToPhoto) api.scrollToPhoto();
       });
     });
 
@@ -680,13 +724,14 @@
       b.addEventListener("click", function () {
         slotObject().image = photo.src;
         api.commitNow();
+        if (api.scrollToPhoto) api.scrollToPhoto();
       });
       grid.appendChild(b);
     });
     var emblem = document.createElement("button");
     emblem.type = "button";
     emblem.className = "gallery-item emblem-choice" + (!item.image ? " is-active" : "");
-    emblem.textContent = "Emblem Badge";
+    emblem.innerHTML = '<span class="emblem-preview" aria-hidden="true"><svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="32" r="30" fill="#185035" stroke="#FBF6EC" stroke-width="3"/><text x="33" y="44" text-anchor="middle" font-family="Sacramento, cursive" font-size="40" fill="#FFFFFF">F</text></svg></span><span>Emblem Badge</span>';
     emblem.addEventListener("click", function () {
       if (api.photoSlot().kind !== "dish") {
         api.toast("The emblem badge is for dishes. Choose a photo for this spot.");
@@ -709,6 +754,8 @@
       var preview = document.createElement("img");
       preview.src = item.image.indexOf("data:") === 0 ? item.image : "../" + item.image;
       preview.alt = "";
+      preview.draggable = false;
+      preview.addEventListener("dragstart", function (e) { e.preventDefault(); });
       preview.style.objectPosition = (item.focalX || 50) + "% " + (item.focalY || 50) + "%";
       preview.style.transform = "scale(" + (item.zoom || 1) + ")";
       stage.appendChild(preview);
@@ -734,7 +781,9 @@
       cross.style.top = y + "%";
     }
     var dragging = false;
+    stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
     stage.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
       dragging = true;
       stage.setPointerCapture(e.pointerId);
       setFocal(e.clientX, e.clientY);
@@ -869,6 +918,10 @@
     var pop = el("status-pop");
     pop.hidden = !pop.hidden;
     el("status-pill").setAttribute("aria-expanded", pop.hidden ? "false" : "true");
+    if (!pop.hidden && window.innerWidth <= 900) {
+      el("inspector").classList.remove("is-open");
+    }
+    el("more-menu").hidden = true;
   });
   el("status-pop").querySelectorAll("[data-status]").forEach(function (b) {
     b.addEventListener("click", function () { setStatus(b.getAttribute("data-status")); });
@@ -908,4 +961,53 @@
   });
 
   renderWeekly();
+})();
+
+
+(function () {
+  "use strict";
+  var api = window.FICEditor;
+  function el(id) { return document.getElementById(id); }
+
+  function layout() { if (api && api.layoutDesktopPreview) api.layoutDesktopPreview(); }
+  window.addEventListener("resize", layout);
+  el("view-desktop").addEventListener("click", function () { setTimeout(layout, 300); });
+  el("view-phone").addEventListener("click", function () { setTimeout(layout, 300); });
+  el("site-frame").addEventListener("load", layout);
+  layout();
+
+  var help = el("help-btn");
+  if (help) help.addEventListener("click", function () {
+    el("helper-tip").hidden = false;
+    el("more-menu").hidden = true;
+  });
+
+  var handle = el("sheet-handle");
+  var startY = null;
+  var moved = false;
+  function sheetOpen() { return el("inspector").classList.contains("is-open"); }
+  function setSheet(open) {
+    el("inspector").classList.toggle("is-open", open);
+    el("dock-panel").classList.toggle("is-active", open);
+    el("dock-page").classList.toggle("is-active", !open);
+  }
+  if (handle) {
+    handle.addEventListener("pointerdown", function (e) {
+      startY = e.clientY;
+      moved = false;
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", function (e) {
+      if (startY == null) return;
+      if (Math.abs(e.clientY - startY) > 8) moved = true;
+    });
+    handle.addEventListener("pointerup", function (e) {
+      if (startY == null) return;
+      var dy = e.clientY - startY;
+      startY = null;
+      if (!moved) { setSheet(!sheetOpen()); return; }
+      if (dy > 24) setSheet(false);
+      else if (dy < -24) setSheet(true);
+    });
+  }
 })();

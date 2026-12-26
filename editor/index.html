@@ -37,11 +37,11 @@
   </div>
 
   <div class="toolbar-actions">
-    <button type="button" class="tool-btn" id="undo-btn">
+    <button type="button" class="tool-btn" id="undo-btn" aria-label="Undo">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H5v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 11a7 7 0 1 1 2 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span>Undo</span>
     </button>
-    <button type="button" class="tool-btn" id="redo-btn">
+    <button type="button" class="tool-btn" id="redo-btn" aria-label="Redo">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7h4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 11a7 7 0 1 0-2 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span>Redo</span>
     </button>
@@ -49,19 +49,21 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
       <span>View Preview</span>
     </a>
-    <button type="button" class="tool-btn" id="more-btn" aria-expanded="false" aria-controls="more-menu">More options</button>
+    <button type="button" class="tool-btn" id="more-btn" aria-label="More options" aria-expanded="false" aria-controls="more-menu"><span class="more-label">More options</span><span class="more-dots" aria-hidden="true">⋯</span></button>
     <button type="button" class="tool-btn" id="reset-btn">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span>Reset</span>
     </button>
     <button type="button" class="publish-btn" id="publish-btn">
       <span class="dirty-dot" id="dirty-dot" hidden></span>
-      Save &amp; Publish Demo
+      <span class="publish-full">Save &amp; Publish Demo</span>
+      <span class="publish-short">Publish</span>
     </button>
   </div>
   <div class="more-menu" id="more-menu" hidden>
     <a class="tool-btn" href="../" target="_blank" rel="noopener">View Preview</a>
     <button type="button" class="tool-btn" id="reset-btn-more">Reset</button>
+    <button type="button" class="tool-btn" id="help-btn">Help</button>
   </div>
 </header>
 
@@ -84,7 +86,7 @@
   </section>
 
   <aside class="inspector" id="inspector" aria-label="Editing panel">
-    <div class="sheet-handle" aria-hidden="true"></div>
+    <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Show or hide the editing panel"></button>
     <div class="inspector-head">
       <p class="inspector-title" id="inspector-title">Edit your site</p>
       <button type="button" class="sheet-close" id="sheet-close">Close</button>

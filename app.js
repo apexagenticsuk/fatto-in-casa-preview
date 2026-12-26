@@ -838,8 +838,10 @@
       tag.textContent = "Tap to edit · " + label;
       var r = t.getBoundingClientRect();
       tag.hidden = false;
-      tag.style.top = Math.max(8, r.top + window.scrollY + 8) + "px";
-      tag.style.left = Math.max(8, r.left + window.scrollX + 8) + "px";
+      var tagH = tag.offsetHeight || 24;
+      var above = r.top + window.scrollY - tagH - 6;
+      tag.style.top = (above >= 4 ? above : r.top + window.scrollY + 8) + "px";
+      tag.style.left = Math.max(8, r.right + window.scrollX - tag.offsetWidth - 8) + "px";
     });
 
     document.addEventListener("click", function (e) {
@@ -864,7 +866,7 @@
       if (data.type === "fic-apply" && data.content) {
         applyContent(data.content, { pill: false });
       }
-      if (data.type === "fic-scroll" && data.id) {
+      if (data.type === "fic-scroll" && (data.id || data.selector)) {
         var el = data.id === "menu" ? $("#menu") : document.querySelector('[data-dish="' + data.id + '"]');
         if (data.selector) el = $(data.selector);
         if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -877,6 +879,17 @@
   }
 
   if (editorMode) {
+    $all("img").forEach(function (img) {
+      img.loading = "eager";
+      img.addEventListener("error", function () {
+        if (img.dataset.retried) return;
+        img.dataset.retried = "1";
+        var src = img.getAttribute("src") || "";
+        if (src.indexOf("images/") !== -1) {
+          img.src = src.slice(src.indexOf("images/"));
+        }
+      });
+    });
     setupEditorBridge();
     var draft = null;
     try { draft = store.loadDraft(); } catch (e) { draft = null; }
